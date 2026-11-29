@@ -1,0 +1,942 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Universal Video Translator AI</title>
+<style>
+:root {
+  --bg: #07040f;
+  --bg2: #0e0820;
+  --card: rgba(24, 15, 46, .72);
+  --line: rgba(167, 139, 250, .18);
+  --text: #f1ecff;
+  --muted: #a79bc4;
+  --p1: #7c3aed;
+  --p2: #a855f7;
+  --p3: #d946ef;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --bad: #fb7185;
+  --radius: 18px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh; color: var(--text);
+  background: radial-gradient(1200px 700px at 80% -10%, #2a1260 0%, transparent 60%), linear-gradient(180deg, var(--bg2), var(--bg) 60%);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  
+}
+.bg-glow {
+  position: fixed; inset: 0; pointer-events: none; z-index: -1;
+  background: radial-gradient(500px 300px at 10% 30%, rgba(217, 70, 239, .10), transparent 70%);
+  animation: drift 14s ease-in-out infinite alternate;
+}
+@keyframes drift { to { transform: translate(40px, 30px); } }
+
+.hidden { display: none !important; }
+code { background: rgba(255,255,255,.08); padding: .1em .4em; border-radius: 6px; font-size: .9em; }
+.muted { color: var(--muted); }
+.small { font-size: .85rem; }
+.card h2.mt { margin-top: 1.8rem; }
+.grad { background: linear-gradient(90deg, var(--p2), var(--p3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* header */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 16px 6px; max-width: 1100px; margin: 0 auto; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.logo { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg, var(--p1), var(--p3)); box-shadow: 0 6px 24px rgba(168, 85, 247, .45); }
+h1 { margin: 0; font-size: 1.1rem; line-height: 1.2; }
+.sub { margin: 2px 0 0; color: var(--muted); font-size: .8rem; display: none; }
+.chip { display: inline-flex; align-items: center; gap: 8px; flex: none; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 99px; padding: 8px 14px; font: inherit; font-size: .85rem; cursor: pointer; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.dot.bad { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+
+.wrap { max-width: 1100px; margin: 0 auto; padding: 8px 16px 40px; }
+
+/* steps */
+.steps { list-style: none; display: flex; gap: 6px; padding: 0; margin: 14px 0 18px; overflow-x: auto; }
+.steps li { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; font-size: .85rem; color: var(--muted); background: rgba(255,255,255,.03); border: 1px solid transparent; white-space: nowrap; transition: .3s; }
+.steps li span { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: .75rem; background: rgba(255,255,255,.08); flex: none; }
+.steps li.active { color: var(--text); border-color: var(--line); background: rgba(124, 58, 237, .16); }
+.steps li em { font-style: normal; overflow: hidden; text-overflow: ellipsis; }
+.steps li.active span { background: linear-gradient(135deg, var(--p1), var(--p3)); }
+.steps li.done span { background: var(--ok); color: #05150e; }
+
+/* cards */
+.grid { display: grid; gap: 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 10px 40px rgba(0,0,0,.35); animation: rise .5s ease both; margin-bottom: 16px; }
+.grid .card { margin-bottom: 0; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+.card.locked { opacity: .45; pointer-events: none; filter: saturate(.6); }
+.card h2 { margin: 0 0 14px; font-size: 1.05rem; display: flex; align-items: center; gap: 10px; }
+.card h3 { margin: 22px 0 10px; font-size: .95rem; }
+.num { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font-size: .78rem; background: linear-gradient(135deg, var(--p1), var(--p3)); }
+
+.notice { border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; font-size: .9rem; border: 1px solid; }
+.notice.warn { background: rgba(251, 191, 36, .08); border-color: rgba(251, 191, 36, .35); color: #fde9a8; }
+.notice ul { margin: 6px 0 0; padding-left: 20px; }
+
+/* upload */
+.drop { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 30px 14px; border: 2px dashed rgba(167, 139, 250, .4); border-radius: 16px; cursor: pointer; transition: .25s; background: rgba(124, 58, 237, .06); }
+.drop:hover, .drop:focus-visible, .drop.over { border-color: var(--p2); background: rgba(124, 58, 237, .16); transform: translateY(-1px); outline: none; }
+.drop svg { color: var(--p2); }
+video { width: 100%; max-height: 52vh; border-radius: 14px; background: #000; display: block; }
+.facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
+.facts div { background: rgba(255,255,255,.04); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+.facts dt { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+
+/* form */
+.two { display: grid; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: .85rem; color: var(--muted); margin-bottom: 12px; }
+select, input[type=password], input[type=text] { width: 100%; font: inherit; color: var(--text); background: #120b26; border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-height: 46px; }
+select:focus, input:focus { outline: 2px solid var(--p2); outline-offset: 1px; }
+input[type=range] { width: 100%; accent-color: var(--p2); }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: .9rem; margin: 10px 0; }
+.check input { margin-top: 4px; accent-color: var(--p2); }
+.adv { margin: 8px 0 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.adv summary { cursor: pointer; color: var(--muted); }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.row.between { justify-content: space-between; }
+.row.end { justify-content: flex-end; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-weight: 600; color: var(--text); text-decoration: none; background: rgba(255,255,255,.08); border: 1px solid var(--line); border-radius: 12px; padding: 12px 18px; min-height: 46px; cursor: pointer; transition: transform .15s, box-shadow .25s, filter .2s; }
+.btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.15); }
+.btn:active:not(:disabled) { transform: translateY(0); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.primary { background: linear-gradient(135deg, var(--p1), var(--p3)); border: 0; box-shadow: 0 8px 28px rgba(168, 85, 247, .4); }
+.btn.big { width: 100%; font-size: 1.05rem; min-height: 54px; }
+.btn.ghost { background: transparent; }
+.btn.small { min-height: 38px; padding: 8px 14px; font-size: .85rem; }
+.actions { display: grid; gap: 10px; margin: 16px 0; }
+
+/* progress */
+.bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; margin: 8px 0 12px; }
+.bar.big { height: 12px; }
+.bar i { display: block; height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, var(--p1), var(--p2), var(--p3)); background-size: 200% 100%; transition: width .5s ease; animation: shimmer 2.2s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.stages { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 8px; }
+.stages li { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .92rem; }
+.stages .ic { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255,255,255,.2); flex: none; display: grid; place-items: center; font-size: .7rem; }
+.stages li.done { color: var(--text); } .stages li.done .ic { background: var(--ok); border-color: var(--ok); color: #05150e; }
+.stages li.running { color: var(--text); font-weight: 600; } .stages li.running .ic { border-color: var(--p2); border-top-color: transparent; animation: spin 1s linear infinite; }
+.stages li.failed .ic { background: var(--bad); border-color: var(--bad); }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.error-text { color: var(--bad); font-size: .9rem; margin: 8px 0 0; min-height: 0; }
+.error-text:empty { display: none; }
+.error-big { color: var(--bad); font-weight: 600; font-size: 1.05rem; margin: 0 0 6px; }
+
+/* verification */
+.verify { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.verify td { padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,.07); vertical-align: top; }
+.verify { table-layout: fixed; }
+.verify td:first-child { width: 34%; }
+.verify td:last-child { text-align: right; overflow-wrap: anywhere; }
+.pass { color: var(--ok); font-weight: 700; } .fail { color: var(--bad); font-weight: 700; }
+
+.foot { text-align: center; color: var(--muted); font-size: .78rem; padding: 10px 16px 30px; }
+
+dialog { max-height: 88vh; overflow-y: auto; background: #140c29; color: var(--text); border: 1px solid var(--line); border-radius: 18px; max-width: min(520px, 92vw); width: 100%; }
+dialog::backdrop { background: rgba(0,0,0,.65); }
+dialog h2 { margin-top: 0; }
+.svc { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.07); font-size: .9rem; }
+
+@media (max-width: 560px) {
+  .steps li:not(.active) em { display: none; }
+  .steps li:not(.active) { flex: 0 0 44px; justify-content: center; padding: 8px 0; }
+  .steps li.active { flex: 1; }
+}
+@media (min-width: 640px) {
+  .sub { display: block; }
+  h1 { font-size: 1.3rem; }
+  .two { grid-template-columns: 1fr 1fr; }
+  .facts { grid-template-columns: repeat(4, 1fr); }
+  .actions { grid-template-columns: repeat(3, auto); justify-content: start; }
+}
+@media (min-width: 960px) {
+  .grid { grid-template-columns: 1.05fr 1fr; align-items: start; }
+  .card { padding: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, .bg-glow { animation: none !important; transition: none !important; }
+}
+
+/* 9:16 and other tall videos: tall, centred player that never pushes the page off screen */
+video.portrait { width: auto; height: auto; max-width: 100%; max-height: 72vh; margin: 0 auto; }
+
+/* diagnostics */
+.diag { margin: 12px 0 16px; }
+.diag h3 { margin: 16px 0 8px; font-size: .9rem; }
+.chk { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.07); font-size: .9rem; }
+.chk > div { min-width: 0; overflow-wrap: anywhere; }
+.chk .ic { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: .75rem; font-weight: 700; background: rgba(255,255,255,.1); }
+.chk.ok .ic { background: var(--ok); color: #05150e; }
+.chk.warn .ic { background: var(--warn); color: #231a00; }
+.chk.fail .ic { background: var(--bad); color: #2a0010; }
+.chk .hint { color: var(--warn); margin-top: 2px; }
+p.fail, p.pass { font-weight: 700; margin: 6px 0 0; }
+
+.guide h3 { margin: 18px 0 8px; font-size: .95rem; }
+.guide ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.guide a { color: #c4a5ff; }
+.code { margin: 0; padding: 12px; border-radius: 12px; background: #120b26; border: 1px solid var(--line); overflow-x: auto; font: .82rem/1.5 ui-monospace, Menlo, Consolas, monospace; }
+:root { color-scheme: dark; }
+
+</style>
+<div class="bg-glow" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h12M9 3v2M5 11c2 0 5-2 6-6M7 9c1 2 4 4 7 4"/><path d="M12 21l4-9 4 9M13.5 18h5"/></svg>
+    </span>
+    <div>
+      <h1>Universal Video Translator <span class="grad">AI</span></h1>
+      <p class="sub">Dub any video into another language &mdash; same length, same picture.</p>
+    </div>
+  </div>
+  <button class="chip" id="statusBtn" type="button" aria-haspopup="dialog">
+    <span class="dot" id="statusDot"></span><span id="statusText">Checking&hellip;</span>
+  </button>
+</header>
+
+<main class="wrap">
+  <section class="notice warn" role="note" id="previewBanner">
+    <b>Preview mode.</b> Yeh page sirf dikhata hai ki app kaisa dikhta hai aur kaise kaam karta hai. Upload, video ki duration/size/shape (9:16 bhi), languages aur options asli hain.
+    Video translate karne ke liye server chahiye (steps neeche hain). Is page par koi nakli result nahi dikhaya jaata.
+  </section>
+  <!-- Access token gate (only shown if the server has ACCESS_TOKEN set) -->
+  <section class="card hidden" id="gate">
+    <h2>Enter access token</h2>
+    <p class="muted">This server is protected. Enter the token set as <code>ACCESS_TOKEN</code> in its <code>.env</code>.</p>
+    <div class="row">
+      <input id="tokenInput" type="password" placeholder="Access token" autocomplete="current-password">
+      <button class="btn primary" id="tokenBtn" type="button">Unlock</button>
+    </div>
+    <p class="error-text" id="gateErr"></p>
+  </section>
+
+  <!-- Setup problems -->
+  <section class="notice warn hidden" id="problems" role="status"></section>
+
+  <ol class="steps" id="steps" aria-label="Progress">
+    <li data-step="1" class="active"><span>1</span><em>Upload</em></li>
+    <li data-step="2"><span>2</span><em>Languages</em></li>
+    <li data-step="3"><span>3</span><em>Voice</em></li>
+    <li data-step="4"><span>4</span><em>Translate</em></li>
+  </ol>
+
+  <div class="grid" id="builder">
+    <!-- 1. UPLOAD -->
+    <section class="card" id="uploadCard">
+      <h2><span class="num">1</span> Upload your video</h2>
+      <label class="drop" id="drop" for="fileInput" tabindex="0">
+        <input id="fileInput" type="file" accept=".mp4,.mov,.mkv,video/mp4,video/quicktime,video/x-matroska" hidden>
+        <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
+        <strong>Tap to choose a video</strong>
+        <span class="muted">MP4, MOV or MKV &middot; up to <span id="limitText">50 min</span></span>
+      </label>
+
+      <div class="hidden" id="uploadProgress">
+        <div class="row between small"><span id="upLabel">Uploading&hellip;</span><span id="upPct">0%</span></div>
+        <p class="muted small" id="upDetail"></p>
+        <div class="bar"><i id="upBar"></i></div>
+        <button class="btn ghost small" id="upCancel" type="button">Cancel upload</button>
+      </div>
+      <p class="error-text" id="uploadErr" role="alert"></p>
+
+      <div class="hidden" id="preview">
+        <video id="srcVideo" controls playsinline preload="metadata"></video>
+        <dl class="facts" id="facts"></dl>
+        <button class="btn ghost small" id="replaceBtn" type="button">Choose a different video</button>
+      </div>
+    </section>
+
+    <!-- 2 + 3 + 4. OPTIONS -->
+    <section class="card locked" id="optionsCard">
+      <h2><span class="num">2</span> Languages</h2>
+      <div class="two">
+        <label class="field">Original language
+          <select id="srcLang"></select>
+        </label>
+        <label class="field">Translate into
+          <select id="tgtLang"></select>
+        </label>
+      </div>
+
+      <h2 class="mt"><span class="num">3</span> AI voice</h2>
+      <div class="two">
+        <label class="field">Voice service
+          <select id="ttsProv"></select>
+        </label>
+        <label class="field">Voice
+          <select id="voiceSel"></select>
+        </label>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="previewVoice" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Preview voice
+        </button>
+        <span class="muted small" id="voiceNote"></span>
+      </div>
+      <p class="muted small" id="provNote"></p>
+      <audio id="voiceAudio" hidden></audio>
+
+      <details class="adv">
+        <summary>Advanced options</summary>
+        <label class="check"><input type="checkbox" id="multiVoice" checked> Use a different voice for each detected speaker</label>
+        <label class="field">Original sound under the dub
+          <select id="bgMode">
+            <option value="duck">Keep music &amp; effects, lower the original voices (recommended)</option>
+            <option value="demucs">Remove original voices completely (needs Demucs on the server)</option>
+            <option value="none">Dub only &mdash; silence everything else</option>
+          </select>
+        </label>
+        <label class="field">Maximum speech speed-up: <b id="maxSpeedVal">1.5&times;</b>
+          <input type="range" id="maxSpeed" min="1.2" max="1.8" step="0.05" value="1.5">
+          <span class="muted small">Higher = fits longer translations, but sounds faster.</span>
+        </label>
+        <label class="check"><input type="checkbox" id="embedSubs"> Also embed subtitles inside the MP4</label>
+      </details>
+
+      <h2 class="mt"><span class="num">4</span> Translate</h2>
+      <button class="btn primary big" id="goBtn" type="button" disabled>Translate video</button>
+      <p class="error-text" id="startErr" role="alert"></p>
+    </section>
+  </div>
+
+  <!-- PROCESSING -->
+  <section class="card hidden" id="progressCard" aria-live="polite">
+    <h2 id="progTitle">Translating your video</h2>
+    <div class="row between small"><span id="progMsg" class="muted"></span><b id="progPct">0%</b></div>
+    <div class="bar big"><i id="progBar"></i></div>
+    <ul class="stages" id="stageList"></ul>
+    <p class="muted small" id="queueNote"></p>
+    <p class="muted small" id="elapsedNote"></p>
+    <p class="notice hidden" id="longNote">Long videos take a while. You can lock the phone or close Chrome: the job keeps running on the server, and when you open this page again it picks up where it is.</p>
+    <div class="row"><button class="btn ghost" id="cancelJob" type="button">Cancel</button></div>
+  </section>
+
+  <!-- ERROR -->
+  <section class="card hidden" id="errorCard" role="alert">
+    <h2>Something went wrong</h2>
+    <p class="error-big" id="errMsg"></p>
+    <p class="muted" id="errHint"></p>
+    <div class="row"><button class="btn primary" id="errAgain" type="button">Back to settings</button></div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="card hidden" id="resultCard">
+    <h2>Your translated video is ready</h2>
+    <video id="outVideo" controls playsinline preload="metadata"></video>
+    <div class="actions">
+      <a class="btn primary" id="dlVideo" href="#" download>Download video (MP4)</a>
+      <a class="btn" id="dlSrt" href="#" download>Subtitles (SRT)</a>
+      <a class="btn" id="dlSrtOrig" href="#" download>Original subtitles (SRT)</a>
+    </div>
+
+    <div id="warnBox" class="notice warn hidden"></div>
+
+    <h3>Verification <small class="muted">measured on the finished file</small></h3>
+    <table class="verify" id="verifyTable"></table>
+
+    <h3>Details</h3>
+    <dl class="facts" id="statFacts"></dl>
+
+    <p class="muted small" id="expiryNote"></p>
+    <div class="row">
+      <button class="btn ghost" id="newBtn" type="button">Translate another video</button>
+      <button class="btn ghost" id="delBtn" type="button">Delete files now</button>
+    </div>
+  </section>
+  <section class="card guide" id="guide">
+    <h2>Asli app chalane ke steps</h2>
+    <p class="muted">Translate button tabhi kaam karega jab app aapke server par chal raha ho. Yeh page us server ki jagah nahi le sakta, kyunki video processing ke liye FFmpeg aur AI services chahiye.</p>
+    <h3>1. Free keys lo (card nahi chahiye)</h3>
+    <ul>
+      <li>Speech ke liye Groq key: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a></li>
+      <li>Translation ke liye Gemini key: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></li>
+      <li>Voices free hain (Edge), koi key nahi chahiye.</li>
+    </ul>
+    <h3>2A. GitHub Codespaces (phone ke Chrome se, sabse aasaan)</h3>
+    <p class="muted small">Project ko apni private GitHub repo mein daalo, <b>Code &rarr; Codespaces &rarr; Create</b> dabao. Setup apne aap ho jaata hai (<code>.devcontainer</code>). Phir terminal mein:</p>
+    <pre class="code">cp .env.example .env     # .env kholo, dono keys paste karo
+python run.py</pre>
+    <p class="muted small">Port 8000 ka link Chrome mein kholo. Port ko <b>Private</b> rakho.</p>
+    <h3>2B. Phone par Termux (F-Droid se install karo)</h3>
+    <pre class="code">pkg update &amp;&amp; pkg install python ffmpeg python-numpy nano
+pip install -r requirements.txt
+cp .env.example .env &amp;&amp; nano .env
+termux-wake-lock
+python run.py</pre>
+    <p class="muted small">Phir Chrome mein <code>http://localhost:8000</code> kholo. Termux wala raasta maine asli phone par test nahi kiya.</p>
+    <h3>3. Problem kaise pehchane</h3>
+    <ul>
+      <li>Asli app mein upar <b>Ready / Setup needed</b> button hai. Use dabao, phir <b>Run full check</b>: har service ko ek chhota asli request jaata hai aur saaf likha aata hai kya kharab hai aur kaise theek hoga. <b>Copy report</b> se poora report copy kar sakte ho.</li>
+      <li>Koi step fail ho to lal box mein wajah aur ilaaj likha aata hai. Video dobara upload nahi karna padta.</li>
+      <li>Page refresh ho jaye ya Chrome tab band ho jaye, to bhi chalti hui job wapas dikh jaati hai.</li>
+      <li>Result ke baad "Verification" table asli file ka duration, resolution aur fps original ke saath dikhata hai.</li>
+    </ul>
+    <h3>4. 9:16 vertical videos</h3>
+    <ul>
+      <li>Phone se bani vertical video (aur wo bhi jo "rotate" flag ke saath save hoti hain) seedhi support hoti hain. Output wahi shape aur resolution rakhta hai.</li>
+      <li>50 minute tak ka phone video aksar kai sau MB se 2 GB tak ka hota hai. Upload Wi-Fi par karo. Limit <code>MAX_UPLOAD_MB</code> (default 4096) se badal sakti hai.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="foot">Files are processed on the server you run, kept only temporarily, and deleted automatically.</footer>
+
+<dialog id="statusDlg">
+  <form method="dialog">
+    <h2>Service status</h2>
+    <div id="statusBody"></div>
+    <h3>Full check</h3>
+    <p class="muted small">Sends one tiny real request to each AI service and tests this server. Shows exactly what is wrong and how to fix it.</p>
+    <div class="row">
+      <button class="btn primary small" id="diagBtn" type="button">Run full check</button>
+      <button class="btn ghost small hidden" id="diagCopy" type="button">Copy report</button>
+    </div>
+    <div id="diagBox" class="diag" aria-live="polite"></div>
+    <div class="row end"><button class="btn">Close</button></div>
+  </form>
+</dialog>
+<script>window.UVT_PREVIEW = true; window.UVT_LANGS = [{"code": "en", "name": "English", "native": "English"}, {"code": "hi", "name": "Hindi", "native": "हिन्दी"}, {"code": "es", "name": "Spanish", "native": "Español"}, {"code": "fr", "name": "French", "native": "Français"}, {"code": "de", "name": "German", "native": "Deutsch"}, {"code": "ja", "name": "Japanese", "native": "日本語"}, {"code": "ko", "name": "Korean", "native": "한국어"}, {"code": "ar", "name": "Arabic", "native": "العربية"}, {"code": "zh", "name": "Chinese", "native": "中文"}, {"code": "pt", "name": "Portuguese", "native": "Português"}, {"code": "ru", "name": "Russian", "native": "Русский"}, {"code": "it", "name": "Italian", "native": "Italiano"}, {"code": "bn", "name": "Bengali", "native": "বাংলা"}, {"code": "ta", "name": "Tamil", "native": "தமிழ்"}, {"code": "te", "name": "Telugu", "native": "తెలుగు"}, {"code": "mr", "name": "Marathi", "native": "मराठी"}, {"code": "gu", "name": "Gujarati", "native": "ગુજરાતી"}, {"code": "kn", "name": "Kannada", "native": "ಕನ್ನಡ"}, {"code": "ml", "name": "Malayalam", "native": "മലയാളം"}, {"code": "ur", "name": "Urdu", "native": "اردو"}, {"code": "tr", "name": "Turkish", "native": "Türkçe"}, {"code": "id", "name": "Indonesian", "native": "Bahasa Indonesia"}, {"code": "vi", "name": "Vietnamese", "native": "Tiếng Việt"}, {"code": "th", "name": "Thai", "native": "ไทย"}, {"code": "nl", "name": "Dutch", "native": "Nederlands"}, {"code": "pl", "name": "Polish", "native": "Polski"}, {"code": "uk", "name": "Ukrainian", "native": "Українська"}, {"code": "sv", "name": "Swedish", "native": "Svenska"}, {"code": "el", "name": "Greek", "native": "Ελληνικά"}, {"code": "he", "name": "Hebrew", "native": "עברית"}, {"code": "cs", "name": "Czech", "native": "Čeština"}, {"code": "ro", "name": "Romanian", "native": "Română"}];</script>
+<script>
+"use strict";
+/* Universal Video Translator AI - browser side.
+   Everything shown here comes from the server's real responses. No API keys exist in this file. */
+
+const $ = (id) => document.getElementById(id);
+const PREVIEW = !!window.UVT_PREVIEW;   // true only in the hosted preview page (no server behind it)
+const state = { cfg: null, token: "", job: null, xhr: null, poll: null, objUrl: null, voices: [], busy: false };
+
+// ---------- tiny helpers ----------
+const store = {
+  get(k) { try { return sessionStorage.getItem(k) || ""; } catch { return ""; } },
+  set(k, v) { try { sessionStorage.setItem(k, v); } catch { /* private mode */ } },
+};
+const mem = {   // survives closing the tab: Chrome on phones often kills background tabs
+  get(k) { try { return localStorage.getItem(k) || ""; } catch { return ""; } },
+  set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { /* private mode */ } },
+};
+const show = (el, on = true) => el.classList.toggle("hidden", !on);
+function aspectOf(w, h) {
+  if (!w || !h) return "";
+  const r = w / h;
+  for (const [a, b] of [[9, 16], [16, 9], [1, 1], [4, 5], [5, 4], [3, 4], [4, 3], [2, 3], [3, 2], [21, 9]]) if (Math.abs(r - a / b) / (a / b) < 0.02) return `${a}:${b}`;
+  return r.toFixed(2) + ":1";
+}
+function fitPlayer(video, hintVertical = false) {   // 9:16 clips get a tall, centred player instead of a stretched wide one
+  const apply = (vertical) => video.classList.toggle("portrait", !!vertical);
+  apply(hintVertical);
+  video.onloadedmetadata = () => apply(video.videoHeight > video.videoWidth * 1.05);
+}
+const fmtTime = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+const fmtSize = (b) => b > 1e9 ? (b / 1e9).toFixed(2) + " GB" : (b / 1e6).toFixed(1) + " MB";
+function h(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else e.setAttribute(k, v); }
+  for (const kid of kids) e.append(kid instanceof Node ? kid : document.createTextNode(kid ?? ""));
+  return e;
+}
+function fact(dl, label, value) { dl.append(h("div", {}, h("dt", {}, label), h("dd", {}, String(value)))); }
+const headers = (extra = {}) => (state.token ? { "X-Access-Token": state.token, ...extra } : extra);
+const tokenQS = () => (state.token ? "token=" + encodeURIComponent(state.token) : "");
+
+class ApiError extends Error {
+  constructor(err, status) { super(err?.message || "Request failed"); this.hint = err?.hint || ""; this.code = err?.code || ""; this.status = status; }
+}
+async function api(path, opts = {}) {
+  let res;
+  try { res = await fetch(path, { ...opts, headers: headers(opts.headers) }); }
+  catch { throw new ApiError({ message: "Cannot reach the server.", hint: "Is it still running? Check the Termux / terminal window." }, 0); }
+  if (!res.ok) {
+    let body = {}; try { body = await res.json(); } catch { /* not json */ }
+    if (res.status === 401) showGate("The access token is missing or wrong.");
+    throw new ApiError(body.error || { message: `Server error (HTTP ${res.status}).` }, res.status);
+  }
+  return res;
+}
+const showErr = (el, e) => { el.textContent = e ? (e.message + (e.hint ? " " + e.hint : "")) : ""; };
+
+// ---------- steps indicator ----------
+function setStep(n) {
+  document.querySelectorAll("#steps li").forEach((li) => {
+    const s = +li.dataset.step;
+    li.classList.toggle("active", s === n); li.classList.toggle("done", s < n);
+  });
+}
+
+// ---------- boot ----------
+function showGate(msg = "") { show($("gate")); $("gateErr").textContent = msg; }
+
+function loadPreview() {
+  const cfg = {
+    limits: { max_duration_s: 3000, max_upload_mb: 8192, job_ttl_minutes: 60 }, languages: window.UVT_LANGS,
+    tts: [
+      { id: "edge", label: "Edge voices (free, no key)", free: true, configured: true, default: true, reason: "" },
+      { id: "openai", label: "OpenAI voices (paid)", free: false, configured: true, reason: "" },
+      { id: "elevenlabs", label: "ElevenLabs voices (paid, very natural)", free: false, configured: true, reason: "" },
+    ],
+  };
+  state.cfg = cfg; fillLanguages(cfg); fillProviders(cfg);
+  $("limitText").textContent = "50 min";
+  $("statusDot").className = "dot"; $("statusText").textContent = "Preview";
+  $("voiceSel").replaceChildren(h("option", { value: "auto" }, "Automatic (best match)"));
+  $("previewVoice").disabled = true; $("voiceNote").textContent = "Voice list and samples come from the running server.";
+  $("provNote").textContent = "Edge voices are free. OpenAI and ElevenLabs are paid.";
+  $("diagBtn").disabled = true;
+  $("statusBody").replaceChildren(h("p", {}, "Preview mode: no server is connected, so speech recognition, translation, voices and FFmpeg are not available here. Upload and the language lists are real; processing needs the server."));
+}
+
+function showOffline(e) {
+  $("statusText").textContent = "Server not found"; $("statusDot").className = "dot bad";
+  const box = $("problems"); box.replaceChildren(
+    h("b", {}, "Yeh page server se connect nahi ho paaya."),
+    h("p", {}, location.protocol === "file:"
+      ? "Aapne HTML file seedhi khol di hai. App tab chalta hai jab terminal mein `python run.py` chal raha ho aur aap uska address kholo (Termux mein http://localhost:8000, Codespaces mein port 8000 ka link)."
+      : "Server band ho gaya hai ya address galat hai. Terminal / Termux mein dekho ki `python run.py` abhi chal raha hai ya nahi, phir yeh page refresh karo."),
+    h("p", { class: "muted small" }, `Technical detail: ${e.message}`));
+  show(box); $("diagBtn").disabled = true;
+}
+
+async function loadConfig() {
+  if (PREVIEW) return loadPreview();
+  state.token = store.get("uvt_token");
+  let cfg;
+  try { cfg = await (await api("/api/config")).json(); }
+  catch (e) { showOffline(e); return; }
+  state.cfg = cfg;
+  if (cfg.auth_required && !cfg.authenticated) { showGate(); $("statusText").textContent = "Locked"; return; }
+  show($("gate"), false);
+  $("limitText").textContent = fmtTime(cfg.limits.max_duration_s).replace(/^0?(\d+):00$/, "$1 min");
+  fillLanguages(cfg);
+  fillProviders(cfg);
+  renderStatus(cfg);
+  await loadVoices();
+  await resumeJob();
+}
+
+function fillLanguages(cfg) {
+  const src = $("srcLang"), tgt = $("tgtLang");
+  src.replaceChildren(h("option", { value: "auto" }, "Auto-detect"));
+  tgt.replaceChildren();
+  for (const l of cfg.languages) {
+    const label = l.native && l.native !== l.name ? `${l.name} — ${l.native}` : l.name;
+    src.append(h("option", { value: l.code }, label));
+    tgt.append(h("option", { value: l.code }, label));
+  }
+  tgt.value = cfg.languages.some((l) => l.code === "hi") ? "hi" : cfg.languages[0].code;
+}
+
+function fillProviders(cfg) {
+  const sel = $("ttsProv"); sel.replaceChildren();
+  for (const p of cfg.tts) {
+    const o = h("option", { value: p.id }, p.label + (p.configured ? "" : " — not set up"));
+    if (!p.configured) o.disabled = true;
+    sel.append(o);
+  }
+  const def = cfg.tts.find((p) => p.default && p.configured) || cfg.tts.find((p) => p.configured);
+  if (def) sel.value = def.id;
+}
+
+function renderStatus(cfg) {
+  const bad = cfg.problems || [];
+  $("statusDot").className = "dot " + (bad.length ? "bad" : "ok");
+  $("statusText").textContent = bad.length ? "Setup needed" : "Ready";
+  const box = $("problems"); box.replaceChildren();
+  if (bad.length) {
+    box.append(h("b", {}, "Setup needed on the server:"), h("ul", {}, ...bad.map((p) => h("li", {}, p))));
+    show(box);
+  } else show(box, false);
+
+  const body = $("statusBody"); body.replaceChildren();
+  const row = (name, ok, detail) => body.append(h("div", { class: "svc" }, h("span", {}, name),
+    h("span", { class: ok ? "pass" : "fail" }, ok ? "OK" : "Missing", detail ? ` · ${detail}` : "")));
+  row("Speech recognition", cfg.stt.configured, cfg.stt.configured ? `${cfg.stt.label}` : cfg.stt.missing ? `add ${cfg.stt.missing}` : cfg.stt.error);
+  row("Translation", cfg.llm.configured, cfg.llm.configured ? `${cfg.llm.label}` : cfg.llm.missing ? `add ${cfg.llm.missing}` : cfg.llm.error);
+  for (const p of cfg.tts) row("Voices: " + p.label, p.configured, p.configured ? "" : p.reason);
+  row("FFmpeg", cfg.tools.ffmpeg && cfg.tools.ffprobe, "");
+  body.append(h("div", { class: "svc" }, h("span", {}, "Demucs (optional, removes original voices)"),
+    h("span", { class: cfg.demucs ? "pass" : "muted" }, cfg.demucs ? "OK" : "not installed (optional)")));
+}
+
+// ---------- voices ----------
+async function loadVoices() {
+  if (PREVIEW) return;
+  const lang = $("tgtLang").value, prov = $("ttsProv").value, sel = $("voiceSel");
+  sel.replaceChildren(h("option", { value: "auto" }, "Automatic (best match)"));
+  state.voices = []; $("voiceNote").textContent = ""; $("provNote").textContent = "";
+  const p = state.cfg.tts.find((x) => x.id === prov);
+  $("provNote").textContent = !p ? "" : p.free ? "Free voices, no API key needed."
+    : "Paid service: usage is billed by the provider on your own API key.";
+  if (!prov || !p?.configured) { $("previewVoice").disabled = true; return; }
+  try {
+    const d = await (await api(`/api/voices?provider=${encodeURIComponent(prov)}&lang=${encodeURIComponent(lang)}`)).json();
+    state.voices = d.voices;
+    for (const v of d.voices) sel.append(h("option", { value: v.id }, v.name));
+    $("previewVoice").disabled = d.voices.length === 0;
+    if (!d.voices.length) $("voiceNote").textContent = "No voices for this language with this service.";
+  } catch (e) { $("voiceNote").textContent = e.message; $("previewVoice").disabled = true; }
+}
+
+async function previewVoice() {
+  const btn = $("previewVoice"); btn.disabled = true; $("voiceNote").textContent = "Generating a sample…";
+  try {
+    const voice = $("voiceSel").value === "auto" ? state.voices[0]?.id : $("voiceSel").value;
+    if (!voice) throw new ApiError({ message: "No voice available." });
+    const res = await api("/api/voice-preview", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: $("ttsProv").value, voice, lang: $("tgtLang").value }) });
+    const url = URL.createObjectURL(await res.blob());
+    const a = $("voiceAudio"); a.src = url; await a.play();
+    $("voiceNote").textContent = "Playing…";
+    a.onended = () => { $("voiceNote").textContent = ""; URL.revokeObjectURL(url); };
+  } catch (e) { $("voiceNote").textContent = e.hint ? `${e.message} ${e.hint}` : e.message; }
+  finally { btn.disabled = state.voices.length === 0; }
+}
+
+// ---------- upload ----------
+async function resumeJob() {
+  if (PREVIEW) return;
+  const id = mem.get("uvt_job"); if (!id) return;
+  let snap;
+  try { snap = await (await api(`/api/jobs/${encodeURIComponent(id)}`)).json(); }
+  catch (e) { if (e.status === 404) mem.set("uvt_job", ""); return; }
+  state.job = snap;
+  if (snap.status === "queued" || snap.status === "running") {
+    show($("builder"), false); show($("progressCard")); setStep(4); renderProgress(snap); schedulePoll();
+  } else if (snap.status === "done") { show($("builder"), false); showResult(snap); }
+  else if (snap.status === "failed") { show($("builder"), false); showFailure(snap.error || { message: snap.message }); }
+  else if (snap.status === "uploaded" || snap.status === "cancelled") {
+    showUploaded(snap, `/api/jobs/${encodeURIComponent(id)}/download/source${state.token ? "?" + tokenQS() : ""}`);
+  }
+}
+
+function resetUploadUI() {
+  mem.set("uvt_job", "");
+  show($("preview"), false); show($("uploadProgress"), false); show($("drop"));
+  $("uploadErr").textContent = ""; $("fileInput").value = ""; $("goBtn").disabled = true;
+  $("optionsCard").classList.add("locked"); setStep(1);
+  if (state.objUrl) { URL.revokeObjectURL(state.objUrl); state.objUrl = null; }
+  $("srcVideo").removeAttribute("src"); $("srcVideo").load();
+}
+
+function chooseFile(file) {
+  if (!file) return;
+  $("uploadErr").textContent = "";
+  if (!/\.(mp4|mov|mkv)$/i.test(file.name)) { $("uploadErr").textContent = "Please choose an MP4, MOV or MKV video."; return; }
+  const max = state.cfg?.limits.max_upload_mb;
+  if (max && file.size > max * 1024 * 1024) { $("uploadErr").textContent = `This file is larger than the ${max} MB limit.`; return; }
+  upload(file);
+}
+
+function previewUpload(file) {
+  const url = URL.createObjectURL(file), probe = document.createElement("video");
+  probe.preload = "metadata";
+  const base = { size_bytes: file.size, duration: 0, width: 0, height: 0, fps: 0, vcodec: "", has_audio: true, acodec: "", a_channels: null };
+  probe.onloadedmetadata = () => {
+    URL.revokeObjectURL(url);
+    const d = probe.duration || 0, max = state.cfg.limits.max_duration_s;
+    if (d > max + 0.5) return failUpload({ message: `This video is ${fmtTime(d)} long; the limit is ${fmtTime(max)}.`, hint: "Trim it or split it into parts." });
+    uploaded({ id: "preview", original_name: file.name, media: { ...base, duration: d, width: probe.videoWidth, height: probe.videoHeight } }, file);
+  };
+  probe.onerror = () => { URL.revokeObjectURL(url); uploaded({ id: "preview", original_name: file.name, media: base }, file); };
+  probe.src = url;
+}
+
+// Big phone videos are sent in 8 MB parts. A part that fails is re-sent (the server tells us where to continue),
+// so a dropped mobile connection costs seconds, not the whole 2-4 GB file.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const MAX_PART_RETRIES = 8;
+
+function putPart(id, offset, blob, onProgress) {
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest(); state.xhr = xhr;
+    xhr.open("PUT", `/api/uploads/${encodeURIComponent(id)}?offset=${offset}`);
+    for (const [k, v] of Object.entries(headers({ "Content-Type": "application/octet-stream" }))) xhr.setRequestHeader(k, v);
+    xhr.timeout = 10 * 60 * 1000;
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded); };
+    const done = (aborted) => { let body = {}; try { body = JSON.parse(xhr.responseText); } catch { /* not json */ } resolve({ status: xhr.status, body, aborted }); };
+    xhr.onload = () => done(false); xhr.onerror = () => done(false); xhr.ontimeout = () => done(false); xhr.onabort = () => done(true);
+    xhr.send(blob);
+  });
+}
+
+let wakeLock = null;
+async function keepAwake(on) {   // stops the phone screen from sleeping (and pausing the upload) while the file is sent
+  try {
+    if (on && navigator.wakeLock) wakeLock = await navigator.wakeLock.request("screen");
+    else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch { /* not supported / denied: harmless */ }
+}
+
+async function upload(file) {
+  if (PREVIEW) return previewUpload(file);
+  show($("drop"), false); show($("uploadProgress")); $("upBar").style.width = "0%"; $("upPct").textContent = "0%";
+  $("upLabel").textContent = "Uploading…"; $("upDetail").textContent = "";
+  state.aborted = false; state.upId = null;
+  await keepAwake(true);
+  try {
+    const init = await (await api("/api/uploads", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: file.name, size: file.size }) })).json();
+    state.upId = init.id;
+    const t0 = Date.now(); let offset = 0;
+    const paint = (sent) => {
+      const p = Math.min(100, Math.floor(sent / file.size * 100)), secs = (Date.now() - t0) / 1000;
+      $("upBar").style.width = p + "%"; $("upPct").textContent = p + "%";
+      $("upDetail").textContent = `${fmtSize(sent)} of ${fmtSize(file.size)}` + (secs > 2 && sent ? ` · ${(sent / secs / 1e6).toFixed(1)} MB/s` : "");
+    };
+    while (offset < file.size) {
+      let attempt = 0;
+      for (;;) {
+        if (state.aborted) throw new Error("aborted");
+        const end = Math.min(offset + init.chunk_size, file.size);
+        const r = await putPart(init.id, offset, file.slice(offset, end), (loaded) => paint(offset + loaded));
+        if (r.aborted || state.aborted) throw new Error("aborted");
+        if (r.status === 200) { offset = r.body.received; paint(offset); break; }
+        if (r.status === 409 && r.body.received != null) { offset = r.body.received; break; }   // server says where to continue
+        if (r.status === 401) { showGate("The access token is missing or wrong."); throw new ApiError(r.body.error, 401); }
+        if (r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429) throw new ApiError(r.body.error || { message: `Upload failed (HTTP ${r.status}).` }, r.status);
+        if (++attempt > MAX_PART_RETRIES) throw new ApiError({ message: "The connection kept dropping during the upload.", hint: "Move to a better network (Wi-Fi) and choose the video again." }, 0);
+        $("upDetail").textContent = `Connection problem, retrying (${attempt}/${MAX_PART_RETRIES})…`;
+        await sleep(Math.min(1000 * 2 ** attempt, 15000));
+        while (!navigator.onLine && !state.aborted) await sleep(1000);   // wait for the network to come back
+      }
+    }
+    $("upLabel").textContent = "Checking the video…"; $("upBar").style.width = "100%"; $("upPct").textContent = "100%";
+    uploaded(await (await api(`/api/uploads/${encodeURIComponent(init.id)}/complete`, { method: "POST" })).json(), file);
+  } catch (e) {
+    const id = state.upId; state.xhr = null;
+    if (id && !(state.job && state.job.id === id)) api(`/api/jobs/${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => {});
+    if (e.message === "aborted") resetUploadUI(); else failUpload(e instanceof ApiError ? e : { message: e.message, hint: "" });
+  } finally { keepAwake(false); }
+}
+function failUpload(err) { resetUploadUI(); showErr($("uploadErr"), err); }
+
+function uploaded(snap, file) {
+  state.xhr = null; state.job = snap;
+  if (!PREVIEW) mem.set("uvt_job", snap.id);
+  state.objUrl = URL.createObjectURL(file);
+  showUploaded(snap, state.objUrl);
+}
+
+function showUploaded(snap, videoSrc) {
+  show($("drop"), false); show($("uploadProgress"), false); show($("preview"));
+  const v = $("srcVideo"); fitPlayer(v, snap.media.orientation === "vertical"); v.src = videoSrc;
+  const m = snap.media, dl = $("facts"); dl.replaceChildren();
+  fact(dl, "File", snap.original_name); fact(dl, "Size", fmtSize(m.size_bytes)); fact(dl, "Duration", m.duration ? fmtTime(m.duration) : "unknown");
+  const dw = m.display_width || m.width, dh = m.display_height || m.height;   // as the viewer sees it (phone videos can be stored sideways)
+  if (dw) fact(dl, "Resolution", `${dw}×${dh}`);
+  if (dw) fact(dl, "Shape", `${m.aspect || aspectOf(dw, dh)}${dh > dw * 1.05 ? " · vertical" : dw > dh * 1.05 ? " · landscape" : " · square"}`);
+  if (m.fps) fact(dl, "Frame rate", `${(+m.fps.toFixed(2))} fps`);
+  if (m.vcodec) fact(dl, "Video codec", m.vcodec.toUpperCase());
+  if (!PREVIEW) fact(dl, "Audio", m.has_audio ? `${(m.acodec || "").toUpperCase()}${m.a_channels ? " · " + m.a_channels + " ch" : ""}` : "none");
+  v.onerror = () => { $("uploadErr").textContent = "Your browser cannot preview this video format, but it can still be translated."; };
+  $("uploadErr").textContent = "";
+  $("optionsCard").classList.remove("locked"); $("goBtn").disabled = false; setStep(2);
+}
+
+// ---------- start / progress ----------
+async function startJob() {
+  $("startErr").textContent = "";
+  if (PREVIEW) { $("startErr").textContent = "Preview only: this page cannot translate videos because no server is running behind it. Follow the steps at the bottom, then open your own server in Chrome."; return; }
+  if ($("srcLang").value === $("tgtLang").value) { $("startErr").textContent = "The original and target languages are the same."; return; }
+  const body = {
+    source_lang: $("srcLang").value, target_lang: $("tgtLang").value, tts_provider: $("ttsProv").value,
+    voice: $("voiceSel").value, multi_voice: $("multiVoice").checked, bg_mode: $("bgMode").value,
+    max_speed: +$("maxSpeed").value, embed_subtitles: $("embedSubs").checked,
+  };
+  $("goBtn").disabled = true;
+  try {
+    state.job = await (await api(`/api/jobs/${state.job.id}/start`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+  } catch (e) { showErr($("startErr"), e); $("goBtn").disabled = false; return; }
+  show($("builder"), false); show($("errorCard"), false); show($("resultCard"), false); show($("progressCard")); setStep(4);
+  $("cancelJob").disabled = false; $("progTitle").textContent = "Translating your video";
+  renderProgress(state.job); schedulePoll();
+}
+
+function schedulePoll() { clearTimeout(state.poll); state.poll = setTimeout(pollOnce, 1500); }
+
+async function pollOnce() {
+  let snap;
+  try { snap = await (await api(`/api/jobs/${state.job.id}`)).json(); }
+  catch (e) {
+    if (e.status === 404) { mem.set("uvt_job", ""); return showFailure({ message: "This job no longer exists on the server.", hint: "It may have expired or the server was restarted. Upload the video again." }); }
+    $("progMsg").textContent = "Connection lost, retrying…"; return schedulePoll();
+  }
+  state.job = snap; renderProgress(snap);
+  if (snap.status === "done") return showResult(snap);
+  if (snap.status === "failed") return showFailure(snap.error || { message: snap.message });
+  if (snap.status === "cancelled") return backToBuilder();
+  schedulePoll();
+}
+
+function renderProgress(s) {
+  const pct = Math.round(s.progress * 100);
+  $("progBar").style.width = pct + "%"; $("progPct").textContent = pct + "%";
+  $("progMsg").textContent = s.message || "";
+  const ul = $("stageList"); ul.replaceChildren();
+  for (const st of s.stages) {
+    const mark = st.state === "done" ? "✓" : st.state === "failed" ? "!" : "";
+    ul.append(h("li", { class: st.state }, h("span", { class: "ic" }, mark), st.label));
+  }
+  const el = s.elapsed_s;
+  $("elapsedNote").textContent = el != null && s.status === "running" ? `Running for ${fmtTime(el)}` : "";
+  show($("longNote"), !!(s.media && s.media.duration > 1200));
+  $("queueNote").textContent = s.status === "queued" && s.queue_position > 1 ? `${s.queue_position - 1} video(s) ahead of yours in the queue.` : "";
+}
+
+async function cancelJob() {
+  $("cancelJob").disabled = true; $("progMsg").textContent = "Cancelling…";
+  try { await api(`/api/jobs/${state.job.id}/cancel`, { method: "POST" }); } catch (e) { $("progMsg").textContent = e.message; }
+}
+
+// ---------- results / errors ----------
+function backToBuilder() {
+  clearTimeout(state.poll);
+  show($("progressCard"), false); show($("errorCard"), false); show($("resultCard"), false); show($("builder"));
+  $("goBtn").disabled = false; setStep(2);
+}
+
+function showFailure(err) {
+  clearTimeout(state.poll);
+  show($("progressCard"), false); show($("errorCard"));
+  $("errMsg").textContent = err.message || "Unknown error"; $("errHint").textContent = err.hint || "";
+  // the uploaded file is still on the server, so the user can retry without uploading again
+  $("errAgain").textContent = state.job?.status === "failed" ? "Back to settings" : "Start over";
+}
+
+function showResult(s) {
+  clearTimeout(state.poll);
+  show($("progressCard"), false); show($("resultCard")); setStep(4);
+  const q = tokenQS(), base = `/api/jobs/${s.id}/download/`;
+  const link = (k, extra = "") => base + k + "?" + [extra, q].filter(Boolean).join("&");
+  const r = s.result;
+  const [ow, oh] = r.verification.output_resolution.split("x").map(Number);
+  fitPlayer($("outVideo"), oh > ow * 1.05);
+  $("outVideo").src = link("video", "inline=1");
+  $("dlVideo").href = link("video"); $("dlSrt").href = link("srt"); $("dlSrtOrig").href = link("srt_original");
+  $("dlVideo").setAttribute("download", r.download_name);
+
+  const wb = $("warnBox"); wb.replaceChildren();
+  if (s.warnings.length) { wb.append(h("b", {}, "Notes"), h("ul", {}, ...s.warnings.map((w) => h("li", {}, w)))); show(wb); } else show(wb, false);
+
+  const v = r.verification, t = $("verifyTable"); t.replaceChildren();
+  const vr = (name, detail, ok) => t.append(h("tr", {}, h("td", {}, name), h("td", {}, detail, " ", h("span", { class: ok ? "pass" : "fail" }, ok ? "✓" : "✗"))));
+  const sign = v.duration_delta >= 0 ? "+" : "";
+  vr("Duration", `${v.original_duration.toFixed(2)}s → ${v.output_duration.toFixed(2)}s (${sign}${v.duration_delta.toFixed(2)}s)`, v.duration_ok);
+  vr("Resolution", `${v.original_resolution} → ${v.output_resolution}${v.aspect ? " (" + v.aspect + ")" : ""}${v.original_rotation ? ", rotation " + v.original_rotation + "° kept" : ""}`, v.resolution_ok);
+  vr("Frame rate", `${v.original_fps} → ${v.output_fps} fps`, v.fps_ok);
+  vr("Picture", r.video_mode === "copy" ? "original video stream copied, not re-encoded" : "re-encoded (near-lossless)", true);
+  vr("Dubbed audio track", v.audio_ok ? "present" : "missing", v.audio_ok);
+
+  const st = r.stats, f = $("statFacts"); f.replaceChildren();
+  fact(f, "Languages", `${st.source_language} → ${st.target_language}`);
+  fact(f, "Lines dubbed", `${st.lines_dubbed} of ${st.lines}`);
+  fact(f, "Average speed", `${st.avg_speed.toFixed(2)}×`); fact(f, "Fastest line", `${st.max_speed.toFixed(2)}×`);
+  fact(f, "Lines sped up", st.lines_sped_up); fact(f, "Lines reworded shorter", st.lines_shortened);
+  fact(f, "Longest start delay", `${st.max_start_delay}s`); fact(f, "Background", st.background_mode);
+  for (const [k, sp] of Object.entries(st.speakers)) fact(f, `Speaker ${k}`, `${sp.gender}${sp.f0 ? ", ~" + Math.round(sp.f0) + " Hz" : ""} → ${sp.voice}`);
+  const mins = state.cfg?.limits.job_ttl_minutes;
+  $("expiryNote").textContent = mins ? `Download now: files are deleted automatically ${mins} minutes after completion.` : "";
+}
+
+async function deleteJob() {
+  if (!state.job) return;
+  try { await api(`/api/jobs/${state.job.id}`, { method: "DELETE" }); } catch { /* already gone */ }
+  newVideo();
+}
+function newVideo() {
+  clearTimeout(state.poll); state.job = null; mem.set("uvt_job", "");
+  $("outVideo").removeAttribute("src"); $("outVideo").load();
+  show($("resultCard"), false); show($("errorCard"), false); show($("progressCard"), false); show($("builder"));
+  resetUploadUI();
+}
+
+// ---------- diagnostics ----------
+const ICON = { ok: "✓", warn: "!", fail: "✗", skip: "–" };
+let lastReport = "";
+
+function browserInfo() {
+  return `Browser: ${navigator.userAgent}\nPage address: ${location.origin}\nOnline: ${navigator.onLine}\nScreen: ${screen.width}x${screen.height} @${window.devicePixelRatio}x`;
+}
+
+async function runDiagnostics() {
+  const btn = $("diagBtn"), box = $("diagBox");
+  btn.disabled = true; btn.textContent = "Checking… (up to a minute)"; show($("diagCopy"), false);
+  box.replaceChildren(h("p", { class: "muted small" }, "Real requests are being sent to each service…"));
+  let rep;
+  try { rep = await (await api(`/api/diagnostics?tts=${encodeURIComponent($("ttsProv").value || "")}`)).json(); }
+  catch (e) { box.replaceChildren(h("p", { class: "error-text" }, `${e.message} ${e.hint}`)); btn.disabled = false; btn.textContent = "Run full check"; return; }
+  box.replaceChildren();
+  const s = rep.summary;
+  box.append(h("p", { class: s.fail ? "fail" : "pass" }, s.fail ? `${s.fail} problem(s) found` : "Everything needed is working"),
+             h("p", { class: "muted small" }, `${s.ok} ok · ${s.warn} warnings · ${s.fail} failed`));
+  let text = `Universal Video Translator AI - diagnostics\n${browserInfo()}\nPython: ${rep.python}\n\n`;
+  for (const [group, title] of [["services", "AI services (live test)"], ["system", "This server"]]) {
+    box.append(h("h3", {}, title)); text += `[${title}]\n`;
+    for (const c of rep.checks.filter((x) => x.group === group)) {
+      const row = h("div", { class: "chk " + c.status }, h("span", { class: "ic" }, ICON[c.status] || "?"),
+        h("div", {}, h("b", {}, c.label), h("div", { class: "muted small" }, c.detail + (c.ms != null ? ` (${c.ms} ms)` : "")),
+          c.hint && c.status !== "ok" ? h("div", { class: "hint small" }, "→ " + c.hint) : ""));
+      box.append(row);
+      text += `${ICON[c.status]} ${c.label}: ${c.detail}${c.hint && c.status !== "ok" ? "  -> " + c.hint : ""}\n`;
+    }
+  }
+  box.append(h("h3", {}, "Recent errors")); text += "\n[Recent errors]\n";
+  if (!rep.recent_failures.length) { box.append(h("p", { class: "muted small" }, "None since the server started.")); text += "none\n"; }
+  for (const f of rep.recent_failures) {
+    box.append(h("div", { class: "chk fail" }, h("span", { class: "ic" }, "✗"),
+      h("div", {}, h("b", {}, `${f.file} · step: ${f.stage || "?"}`), h("div", { class: "small" }, f.message), f.hint ? h("div", { class: "hint small" }, "→ " + f.hint) : "")));
+    text += `${f.file} [${f.stage}] ${f.code}: ${f.message} ${f.hint ? "-> " + f.hint : ""}\n`;
+  }
+  lastReport = text; show($("diagCopy")); btn.disabled = false; btn.textContent = "Run full check again";
+}
+
+async function copyReport() {
+  try { await navigator.clipboard.writeText(lastReport); $("diagCopy").textContent = "Copied ✓"; }
+  catch { $("diagCopy").textContent = "Select and copy the text above"; }
+  setTimeout(() => { $("diagCopy").textContent = "Copy report"; }, 2500);
+}
+
+// ---------- wiring ----------
+function wire() {
+  const drop = $("drop");
+  $("fileInput").addEventListener("change", (e) => chooseFile(e.target.files[0]));
+  drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("fileInput").click(); } });
+  ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", (e) => chooseFile(e.dataTransfer.files[0]));
+  $("upCancel").addEventListener("click", () => { state.aborted = true; state.xhr?.abort(); });
+  $("replaceBtn").addEventListener("click", async () => {
+    if (state.job && !PREVIEW) { try { await api(`/api/jobs/${state.job.id}`, { method: "DELETE" }); } catch { /* ignore */ } state.job = null; }
+    resetUploadUI();
+  });
+  $("tgtLang").addEventListener("change", loadVoices);
+  $("ttsProv").addEventListener("change", loadVoices);
+  $("voiceSel").addEventListener("change", () => { $("voiceNote").textContent = ""; });
+  $("previewVoice").addEventListener("click", previewVoice);
+  $("maxSpeed").addEventListener("input", (e) => { $("maxSpeedVal").textContent = (+e.target.value).toFixed(2).replace(/0$/, "") + "×"; });
+  $("goBtn").addEventListener("click", startJob);
+  $("cancelJob").addEventListener("click", cancelJob);
+  $("errAgain").addEventListener("click", () => (state.job && state.job.status === "failed" ? backToBuilder() : newVideo()));
+  $("newBtn").addEventListener("click", deleteJob);
+  $("delBtn").addEventListener("click", deleteJob);
+  $("diagBtn").addEventListener("click", runDiagnostics);
+  $("diagCopy").addEventListener("click", copyReport);
+  $("statusBtn").addEventListener("click", () => { const d = $("statusDlg"); d.showModal ? d.showModal() : d.setAttribute("open", ""); });
+  $("tokenBtn").addEventListener("click", async () => {
+    store.set("uvt_token", $("tokenInput").value.trim()); await loadConfig();
+  });
+  $("tokenInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("tokenBtn").click(); });
+  window.addEventListener("beforeunload", (e) => { if (state.xhr && state.upId) { e.preventDefault(); e.returnValue = ""; } });   // only an upload in progress is lost; processing continues on the server
+}
+
+wire();
+loadConfig();
+
+</script>
+
+</body></html>
